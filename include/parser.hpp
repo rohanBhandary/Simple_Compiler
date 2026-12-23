@@ -1,0 +1,36 @@
+#ifndef PARSER_HPP
+#define PARSER_HPP
+
+#include "DiagnosticEngine.hpp"
+#include "ast.hpp"
+#include "token.hpp"
+#include <cstddef>
+#include <utility>
+#include <vector>
+
+class Parser {
+private:
+  std::vector<Token> tokens;
+  DEngineSink &engine;
+  std::size_t pos = 0;
+
+public:
+  Parser(std::vector<Token> tks, DEngineSink &engine);
+  std::unique_ptr<ProgramAst> parse();
+  std::unique_ptr<Statement> parseStmt();
+  std::unique_ptr<Expression> parsePrimary();
+  std::unique_ptr<Expression> parseExpr(int min_bp);
+  std::unique_ptr<Statement> parseAssignStmt();
+
+  std::pair<int, int> infix_binding_power(TokenType type) const;
+  Token current() const;
+  Token advance();
+  bool isEOF() const;
+  Token expect(TokenType type, const std::string &msg);
+  Token consume();
+  Token peekNext() const;
+  bool isBinaryOperator(TokenType type) const;
+  void synchronize();
+};
+
+#endif

@@ -1,9 +1,12 @@
-#include <cstdlib>
+#ifndef AST_HPP
+#define AST_HPP
+
+#include "token.hpp"
 #include <iostream>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
-#include "token.hpp"
 
 enum class BinaryOperator {
   PLUS,
@@ -13,10 +16,12 @@ enum class BinaryOperator {
   GREATER,
   GREATER_EQUAL,
   LESS_EQUAL,
-  LESS
+  LESS,
+  EQUAL_EQUAL,
+  BANG_EQUAL
 };
 
-static void printSpaces(int depth) {
+inline void printSpaces(int depth) {
   for (int i = 0; i < depth; i++) {
     std::cout << " ";
   }
@@ -25,15 +30,15 @@ static void printSpaces(int depth) {
 class Statement {
 public:
   Token token;
-  Statement(Token t) : token(t) {}
+  explicit Statement(Token t) : token(std::move(t)) {}
   virtual ~Statement() = default;
-  virtual void print(int depth) = 0;
+  virtual void print(int depth = 0) const = 0;
 };
 
 class Expression : public Statement {
 public:
-  Expression(Token t) : Statement(t) {}
-  virtual ~Expression() = default;
+  explicit Expression(Token t) : Statement(std::move(t)) {}
+  ~Expression() override = default;
 };
 
 class NumericLiteral : public Expression {
@@ -41,8 +46,8 @@ private:
   float value;
 
 public:
-  NumericLiteral(Token t, float val) : Expression(t), value(val) {}
-  void print(int depth = 0) override {
+  NumericLiteral(Token t, float val) : Expression(std::move(t)), value(val) {}
+  void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "Number(" << this->value << ")\n";
   }
@@ -53,8 +58,9 @@ private:
   std::string value;
 
 public:
-  StringLiteral(Token t, std::string val) : Expression(t), value(val) {}
-  void print(int depth = 0) override {
+  StringLiteral(Token t, std::string val)
+      : Expression(std::move(t)), value(std::move(val)) {}
+  void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "String(" << this->value << ")\n";
   }
@@ -65,8 +71,9 @@ private:
   std::string value;
 
 public:
-  Identifier(Token t, std::string val) : Expression(t), value(val) {}
-  void print(int depth = 0) override {
+  Identifier(Token t, std::string val)
+      : Expression(std::move(t)), value(std::move(val)) {}
+  void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "identifier(" << this->value << ")\n";
   }
@@ -81,8 +88,10 @@ private:
 public:
   BinaryExpr(Token t, std::unique_ptr<Expression> exprl,
              std::unique_ptr<Expression> exprr, BinaryOperator op)
-      : Expression(t), left(std::move(exprl)), right(std::move(exprr)), optype(op) {}
-  void print(int depth = 0) override {
+      : Expression(std::move(t)), left(std::move(exprl)),
+        right(std::move(exprr)), optype(op) {}
+
+  void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "Binary(";
     switch (optype) {
@@ -98,11 +107,25 @@ public:
     case BinaryOperator::SLASH:
       std::cout << "/";
       break;
-    default:
-      std::cerr << "BinaryExpr not handled operator" << std::endl;
-      exit(EXIT_FAILURE);
+    case BinaryOperator::GREATER:
+      std::cout << ">";
+      break;
+    case BinaryOperator::GREATER_EQUAL:
+      std::cout << ">=";
+      break;
+    case BinaryOperator::LESS:
+      std::cout << "<";
+      break;
+    case BinaryOperator::LESS_EQUAL:
+      std::cout << "<=";
+      break;
+    case BinaryOperator::EQUAL_EQUAL:
+      std::cout << "==";
+      break;
+    case BinaryOperator::BANG_EQUAL:
+      std::cout << "!=";
+      break;
     }
-
     std::cout << ")\n";
 
     left->print(depth + 1);
@@ -113,18 +136,22 @@ public:
 class AssignStmt : public Statement {
 private:
   std::unique_ptr<Identifier> identifier;
-  std::unique_ptr<Expression> value;
+  std::unique_ptr<Expression> value; // may be null for uninitialized `var x;`
 
 public:
-  AssignStmt(Token t, std::unique_ptr<Identifier> id, std::unique_ptr<Expression> val)
-      : Statement(t), identifier(std::move(id)), value(std::move(val)) {}
+  AssignStmt(Token t, std::unique_ptr<Identifier> id,
+             std::unique_ptr<Expression> val)
+      : Statement(std::move(t)), identifier(std::move(id)),
+        value(std::move(val)) {}
 
-  void print(int depth = 0) override {
+  void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "AssignStmt\n";
 
     identifier->print(depth + 1);
-    value->print(depth + 1);
+    if (value) {
+      value->print(depth + 1);
+    }
   }
 };
 
@@ -137,8 +164,7 @@ public:
     this->statements.push_back(std::move(stmt));
   }
 
-  void print() {
-    std::unique_ptr<Statement> stmt;
+  void print() const {
     printSpaces(0);
     std::cout << "ProgramAst\n";
 
@@ -147,3 +173,5 @@ public:
     }
   }
 };
+
+#endif

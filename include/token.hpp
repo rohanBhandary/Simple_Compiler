@@ -1,5 +1,6 @@
-#ifndef TOKEN_H
-#define TOKEN_H
+#ifndef TOKEN_HPP
+#define TOKEN_HPP
+
 #include <map>
 #include <string>
 
@@ -58,15 +59,16 @@ extern std::map<std::string, TokenType> keywords;
 
 class Token {
 public:
-  TokenType type;
+  TokenType type = TokenType::_EOF;
   std::string lexeme;
   std::string literal;
-  int line;
-  int column;
+  int line = 0;
+  int column = 0;
 
   Token() = default;
-  Token(TokenType type, std::string lexeme, std::string literal, int line, int column);
-  std::string toString();
+  Token(TokenType type, std::string lexeme, std::string literal, int line,
+        int column);
+  std::string toString() const;
 };
 
 #endif
