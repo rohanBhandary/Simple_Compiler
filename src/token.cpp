@@ -1,4 +1,5 @@
-#include "../include/header/token.hpp"
+#include "token.hpp"
+#include <utility>
 
 std::map<TokenType, std::string> enumToStr = {
     // Single character tokens
@@ -34,6 +35,7 @@ std::map<TokenType, std::string> enumToStr = {
     {TokenType::OR, "OR"},
     {TokenType::CLASS, "CLASS"},
     {TokenType::ELSE, "ELSE"},
+    {TokenType::FALSE, "FALSE"},
     {TokenType::FUN, "FUN"},
     {TokenType::FOR, "FOR"},
     {TokenType::IF, "IF"},
@@ -59,17 +61,14 @@ std::map<std::string, TokenType> keywords = {
     {"var", TokenType::VAR},       {"while", TokenType::WHILE}};
 
 Token::Token(TokenType type, std::string lexeme, std::string literal, int line,
-             int column) {
-  this->type = type;
-  this->lexeme = lexeme;
-  this->line = line;
-  this->column = column;
-  this->literal = literal;
-}
+             int column)
+    : type(type), lexeme(std::move(lexeme)), literal(std::move(literal)),
+      line(line), column(column) {}
 
-std::string Token::toString() {
-  std::string typeStr = enumToStr[this->type];
+std::string Token::toString() const {
+  auto it = enumToStr.find(this->type);
+  std::string typeStr = (it != enumToStr.end()) ? it->second : "UNKNOWN";
   return "[" + std::to_string(this->line) + ":" + std::to_string(this->column) +
-         "]" + typeStr + " Lexeme: " + this->lexeme +
+         "] " + typeStr + " Lexeme: " + this->lexeme +
          " Literal: " + this->literal;
 }

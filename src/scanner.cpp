@@ -1,24 +1,24 @@
-#include "../include/header/scanner.hpp"
-#include "../include/header/DiagonisticEngine.hpp"
-#include "../include/header/token.hpp"
+#include "scanner.hpp"
+#include <cctype>
+#include <utility>
 
 Scanner::Scanner(std::string sourceCode, DEngineSink &engine)
-    : sourceCode(sourceCode), engine(engine) {}
+    : engine(engine), sourceCode(std::move(sourceCode)) {}
 
-bool Scanner::isAtEnd() {
-  return this->current > this->sourceCode.length() - 1;
+bool Scanner::isAtEnd() const {
+  return this->current >= this->sourceCode.length();
 }
 
 char Scanner::advance() {
   this->current++;
-  return sourceCode[current - 1];
+  return this->sourceCode[this->current - 1];
 }
 
 void Scanner::addToken(TokenType type, std::string literal) {
   std::string text =
       this->sourceCode.substr(this->start, this->current - this->start);
-  this->tokens.push_back(
-      Token(type, text, literal, this->line, this->startColumn));
+  this->tokens.emplace_back(type, std::move(text), std::move(literal),
+                            this->startLine, this->startColumn);
 }
 
 void Scanner::addToken(TokenType type) { addToken(type, ""); }
@@ -33,18 +33,23 @@ bool Scanner::match(char expected) {
   return true;
 }
 
-char Scanner::peek() {
+char Scanner::peek() const {
   if (isAtEnd())
     return '\0';
   return this->sourceCode[this->current];
+}
+
+char Scanner::peekNext() const {
+  if (this->current + 1 >= this->sourceCode.length())
+    return '\0';
+  return this->sourceCode[this->current + 1];
 }
 
 std::vector<Token> Scanner::generateTokens() {
   while (!isAtEnd()) {
     scanToken();
   }
-  this->tokens.push_back(
-      Token(TokenType::_EOF, "", "", this->line, this->column));
+  this->tokens.emplace_back(TokenType::_EOF, "", "", this->line, this->column);
   return this->tokens;
 }
 
@@ -59,25 +64,29 @@ void Scanner::string() {
   }
 
   if (isAtEnd()) {
-    // Something still to do!!
-    std::unique_ptr<Error> err =
-        std::make_unique<Error>("Unterminated String", DiagonisticLvl::ERROR,
-                                Stages::SCANNER, this->line, this->column);
-    engine.report(std::move(err));
+    this->engine.report(std::make_unique<Error>(
+        "Unterminated string", DiagnosticLvl::ERROR, Stages::SCANNER,
+        this->startLine, this->startColumn));
+    return;
   }
+
+  // Consume the closing '"'
   advance();
+  this->column++;
 
   std::string value =
       this->sourceCode.substr(this->start + 1, this->current - this->start - 2);
-  addToken(TokenType::STRING, value);
+  addToken(TokenType::STRING, std::move(value));
 }
 
-bool Scanner::isDigit(char ch) { return ch >= '0' && ch <= '9'; }
+bool Scanner::isDigit(char ch) const { return ch >= '0' && ch <= '9'; }
 
-char Scanner::peekNext() {
-  if (this->current + 1 >= this->sourceCode.length())
-    return '\0';
-  return this->sourceCode[this->current + 1];
+bool Scanner::isAlpha(char ch) const {
+  return std::isalpha(static_cast<unsigned char>(ch)) != 0 || ch == '_';
+}
+
+bool Scanner::isAlphaNumeric(char ch) const {
+  return isAlpha(ch) || isDigit(ch);
 }
 
 void Scanner::number() {
@@ -89,43 +98,38 @@ void Scanner::number() {
   if (peek() == '.' && isDigit(peekNext())) {
     advance();
     this->column++;
-  }
-
-  while (isDigit(peek())) {
-    advance();
-    this->column++;
+    while (isDigit(peek())) {
+      advance();
+      this->column++;
+    }
   }
 
   std::string value =
       this->sourceCode.substr(this->start, this->current - this->start);
-  addToken(TokenType::NUMBER, value);
+  addToken(TokenType::NUMBER, std::move(value));
 }
 
 void Scanner::identifier() {
-  while (std::isalnum(peek())) {
+  while (isAlphaNumeric(peek())) {
     advance();
     this->column++;
   }
 
   std::string text =
       this->sourceCode.substr(this->start, this->current - this->start);
-  TokenType type;
-
   auto it = keywords.find(text);
-  if (it != keywords.end()) {
-    type = it->second;
-  } else {
-    type = TokenType::IDENTIFIER;
-  }
+  TokenType type = (it != keywords.end()) ? it->second : TokenType::IDENTIFIER;
 
   addToken(type);
 }
 
 void Scanner::scanToken() {
   this->start = this->current;
+  this->startLine = this->line;
   this->startColumn = this->column;
   char ch = advance();
   this->column++;
+
   switch (ch) {
   case '(':
     addToken(TokenType::LEFT_PAREN);
@@ -185,24 +189,22 @@ void Scanner::scanToken() {
     break;
   case '\n':
     this->line++;
-    this->column = 0;
+    this->column = 1;
     break;
   case '"':
     string();
     break;
-
-  // Error should be handled here!!
   default:
     if (isDigit(ch)) {
       number();
-    } else if (std::isalpha(ch)) {
+    } else if (isAlpha(ch)) {
       identifier();
     } else {
-      std::unique_ptr<Error> err =
-          std::make_unique<Error>("Unrecognizable token", DiagonisticLvl::ERROR,
-                                  Stages::SCANNER, this->line, this->column);
-      this->engine.report(std::move(err));
-      break;
+      this->engine.report(std::make_unique<Error>(
+          std::string("Unrecognizable token '") + ch + "'",
+          DiagnosticLvl::ERROR, Stages::SCANNER, this->startLine,
+          this->startColumn));
     }
+    break;
   }
 }
