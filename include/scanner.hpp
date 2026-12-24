@@ -8,7 +8,7 @@
 #include <vector>
 
 class Scanner {
-public:
+private:
   DEngineSink &engine;
   std::string sourceCode;
   std::vector<Token> tokens;
@@ -19,8 +19,6 @@ public:
   int startLine = 1;
   int startColumn = 1;
 
-  Scanner(std::string sourceCode, DEngineSink &engine);
-  std::vector<Token> generateTokens();
   bool isAtEnd() const;
   void scanToken();
   char advance();
@@ -35,6 +33,10 @@ public:
   void string();
   void number();
   void identifier();
+
+public:
+  Scanner(std::string sourceCode, DEngineSink &engine);
+  std::vector<Token> generateTokens();
 };
 
 #endif

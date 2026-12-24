@@ -18,6 +18,7 @@ public:
   Parser(std::vector<Token> tks, DEngineSink &engine);
   std::unique_ptr<ProgramAst> parse();
   std::unique_ptr<Statement> parseStmt();
+  std::unique_ptr<Statement> parsePrintStmt();
   std::unique_ptr<Expression> parsePrimary();
   std::unique_ptr<Expression> parseExpr(int min_bp);
   std::unique_ptr<Statement> parseAssignStmt();

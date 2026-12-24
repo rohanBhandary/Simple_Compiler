@@ -172,12 +172,24 @@ std::unique_ptr<Statement> Parser::parseStmt() {
 
   if (curr.type == TokenType::VAR) {
     return parseAssignStmt();
+  } else if (curr.type == TokenType::PRINT) {
+    return parsePrintStmt();
   }
 
   std::string msg = "Unexpected token '" + curr.lexeme + "' at statement start";
   this->engine.report(std::make_unique<Error>(
       msg, DiagnosticLvl::ERROR, Stages::PARSER, curr.line, curr.column));
   throw std::runtime_error(msg);
+}
+
+std::unique_ptr<Statement> Parser::parsePrintStmt() {
+  Token curr = consume(); // consume the print keyword
+
+  expect(TokenType::LEFT_PAREN, "Expected '('");
+  std::unique_ptr<Expression> expr = parseExpr(0);
+  expect(TokenType::RIGHT_PAREN, "Expected ')'");
+  expect(TokenType::SEMICOLON, "Expected ';'");
+  return std::make_unique<PrintStmt>(curr, std::move(expr));
 }
 
 std::unique_ptr<Expression> Parser::parsePrimary() {

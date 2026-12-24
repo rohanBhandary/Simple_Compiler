@@ -133,6 +133,20 @@ public:
   }
 };
 
+class PrintStmt : public Statement {
+private:
+  std::unique_ptr<Expression> expr;
+
+public:
+  PrintStmt(Token t, std::unique_ptr<Expression> expr)
+      : Statement(t), expr(std::move(expr)) {}
+  void print(int depth = 0) const override {
+    printSpaces(depth);
+    std::cout << "PrintStmt\n";
+    expr->print(depth + 1);
+  }
+};
+
 class AssignStmt : public Statement {
 private:
   std::unique_ptr<Identifier> identifier;

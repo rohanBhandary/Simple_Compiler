@@ -11,7 +11,7 @@
 #include <vector>
 
 bool run(const std::string &sourceCode) {
-  auto engine = std::make_unique<DEngine>();
+  const auto engine = std::make_unique<DEngine>();
   Scanner scanner{sourceCode, *engine};
   std::vector<Token> tokens = scanner.generateTokens();
   Parser parser{std::move(tokens), *engine};
