@@ -32,6 +32,17 @@ BinaryOperator tokenToBinary(TokenType type) {
 }
 } // namespace
 
+UnaryOperator tokenToUnary(TokenType type) {
+  switch (type) {
+  case TokenType::BANG:
+    return UnaryOperator::BANG;
+  case TokenType::MINUS:
+    return UnaryOperator::MINUS;
+  default:
+    throw std::runtime_error("Not a valid unary operator token");
+  }
+}
+
 Parser::Parser(std::vector<Token> tks, DEngineSink &engine)
     : tokens(std::move(tks)), engine(engine) {}
 
@@ -119,9 +130,34 @@ bool Parser::isBinaryOperator(TokenType type) const {
   }
 }
 
+int Parser::prefix_binding_power(TokenType type) const {
+  switch (type) {
+  case TokenType::BANG:
+  case TokenType::MINUS:
+    return 9;
+  default:
+    return 0;
+  }
+}
+
+bool Parser::isUnaryOperator(TokenType type) const {
+  return type == TokenType::BANG || type == TokenType::MINUS;
+}
+
 // Pratt parser for operator precedence expressions
 std::unique_ptr<Expression> Parser::parseExpr(int min_bp) {
-  std::unique_ptr<Expression> left = parsePrimary();
+  std::unique_ptr<Expression> left;
+  Token currToken = current();
+
+  if (isUnaryOperator(currToken.type)) {
+    advance();
+    int r_bp = prefix_binding_power(currToken.type);
+    std::unique_ptr<Expression> operand = parseExpr(r_bp);
+    left = std::make_unique<UnaryExpr>(currToken, std::move(operand),
+                                       tokenToUnary(currToken.type));
+  } else {
+    left = parsePrimary();
+  }
 
   while (true) {
     Token opToken = current();
@@ -203,6 +239,18 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
   if (currToken.type == TokenType::STRING) {
     advance();
     return std::make_unique<StringLiteral>(currToken, currToken.literal);
+  }
+  if (currToken.type == TokenType::TRUE) {
+    advance();
+    return std::make_unique<BooleanLiteral>(currToken, true);
+  }
+  if (currToken.type == TokenType::FALSE) {
+    advance();
+    return std::make_unique<BooleanLiteral>(currToken, false);
+  }
+  if (currToken.type == TokenType::NIL) {
+    advance();
+    return std::make_unique<NilLiteral>(currToken);
   }
   if (currToken.type == TokenType::IDENTIFIER) {
     advance();

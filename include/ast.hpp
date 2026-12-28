@@ -21,6 +21,8 @@ enum class BinaryOperator {
   BANG_EQUAL
 };
 
+enum class UnaryOperator { BANG, MINUS };
+
 inline void printSpaces(int depth) {
   for (int i = 0; i < depth; i++) {
     std::cout << " ";
@@ -66,6 +68,30 @@ public:
   }
 };
 
+class BooleanLiteral : public Expression {
+private:
+  bool value;
+
+public:
+  BooleanLiteral(Token t, bool val)
+      : Expression(std::move(t)), value(std::move(val)) {}
+  void print(int depth = 0) const override {
+    printSpaces(depth);
+    std::cout << "Boolean(";
+    std::cout << (this->value ? "true" : "false");
+    std::cout << ")\n";
+  }
+};
+
+class NilLiteral : public Expression {
+public:
+  NilLiteral(Token t) : Expression(std::move(t)) {}
+  void print(int depth = 0) const override {
+    printSpaces(depth);
+    std::cout << "Nil\n";
+  }
+};
+
 class Identifier : public Expression {
 private:
   std::string value;
@@ -76,6 +102,32 @@ public:
   void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "identifier(" << this->value << ")\n";
+  }
+};
+
+class UnaryExpr : public Expression {
+private:
+  std::unique_ptr<Expression> operand;
+  UnaryOperator optype;
+
+public:
+  UnaryExpr(Token t, std::unique_ptr<Expression> expr, UnaryOperator op)
+      : Expression(std::move(t)), operand(std::move(expr)), optype(op) {}
+
+  void print(int depth = 0) const override {
+    printSpaces(depth);
+    std::cout << "Unary(";
+    switch (optype) {
+    case UnaryOperator::BANG:
+      std::cout << "!";
+      break;
+    case UnaryOperator::MINUS:
+      std::cout << "-";
+      break;
+    }
+    std::cout << ")\n";
+
+    operand->print(depth + 1);
   }
 };
 
