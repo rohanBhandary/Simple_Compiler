@@ -32,6 +32,7 @@ public:
   Token consume();
   Token peekNext() const;
   bool isUnaryOperator(TokenType type) const;
+  bool isDataType(TokenType type) const;
   bool isBinaryOperator(TokenType type) const;
   void synchronize();
 };

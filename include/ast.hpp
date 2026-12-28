@@ -22,6 +22,7 @@ enum class BinaryOperator {
 };
 
 enum class UnaryOperator { BANG, MINUS };
+enum class DataType { Int, Str, Bool };
 
 inline void printSpaces(int depth) {
   for (int i = 0; i < depth; i++) {
@@ -95,10 +96,11 @@ public:
 class Identifier : public Expression {
 private:
   std::string value;
+  DataType dtype;
 
 public:
-  Identifier(Token t, std::string val)
-      : Expression(std::move(t)), value(std::move(val)) {}
+  Identifier(Token t, std::string val, DataType datatype)
+      : Expression(std::move(t)), value(std::move(val)), dtype(datatype) {}
   void print(int depth = 0) const override {
     printSpaces(depth);
     std::cout << "identifier(" << this->value << ")\n";

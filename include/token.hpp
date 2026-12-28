@@ -17,6 +17,7 @@ enum class TokenType {
   SEMICOLON,
   SLASH,
   STAR,
+  COLON,
 
   // One or two character tokens
   BANG,
@@ -32,6 +33,11 @@ enum class TokenType {
   IDENTIFIER,
   STRING,
   NUMBER,
+
+  // Data types
+  Int,
+  Str,
+  Bool,
 
   // Keywords
   AND,

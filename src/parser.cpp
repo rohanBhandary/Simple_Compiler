@@ -1,4 +1,5 @@
 #include "parser.hpp"
+#include "DiagnosticEngine.hpp"
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -40,6 +41,30 @@ UnaryOperator tokenToUnary(TokenType type) {
     return UnaryOperator::MINUS;
   default:
     throw std::runtime_error("Not a valid unary operator token");
+  }
+}
+
+bool Parser::isDataType(TokenType type) const {
+  switch (type) {
+  case TokenType::Int:
+  case TokenType::Str:
+  case TokenType::Bool:
+    return true;
+  default:
+    return false;
+  }
+}
+
+DataType tokenToDataType(TokenType type) {
+  switch (type) {
+  case TokenType::Int:
+    return DataType::Int;
+  case TokenType::Bool:
+    return DataType::Bool;
+  case TokenType::Str:
+    return DataType::Str;
+  default:
+    throw std::runtime_error("Not a valid Datatype");
   }
 }
 
@@ -183,11 +208,18 @@ std::unique_ptr<Expression> Parser::parseExpr(int min_bp) {
 std::unique_ptr<Statement> Parser::parseAssignStmt() {
   Token startToken = consume(); // consume 'var'
   Token nameToken = expect(TokenType::IDENTIFIER, "Expected an identifier");
-  if (nameToken.type != TokenType::IDENTIFIER) {
-    throw std::runtime_error("Expected an identifier");
+  expect(TokenType::COLON, "Expected a colon");
+  if (!isDataType(current().type)) {
+    auto err = std::make_unique<Error>("DataType declaration is incorrect",
+                                       DiagnosticLvl::ERROR, Stages::PARSER,
+                                       startToken.line, startToken.column);
+    engine.report(std::move(err));
+    // exit(1);
   }
 
-  auto varName = std::make_unique<Identifier>(nameToken, nameToken.lexeme);
+  auto varName = std::make_unique<Identifier>(nameToken, nameToken.lexeme,
+                                              tokenToDataType(current().type));
+  advance();
 
   if (current().type == TokenType::SEMICOLON) {
     advance(); // consume ';'
@@ -254,7 +286,9 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
   }
   if (currToken.type == TokenType::IDENTIFIER) {
     advance();
-    return std::make_unique<Identifier>(currToken, currToken.lexeme);
+    // TODO: MUST LOOK AT THE LOOKUP TABLE FOR DATATYPE
+    return std::make_unique<Identifier>(currToken, currToken.lexeme,
+                                        DataType::Int);
   }
   if (currToken.type == TokenType::LEFT_PAREN) {
     advance(); // consume '('

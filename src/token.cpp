@@ -14,6 +14,7 @@ std::map<TokenType, std::string> enumToStr = {
     {TokenType::SEMICOLON, "SEMICOLON"},
     {TokenType::SLASH, "SLASH"},
     {TokenType::STAR, "STAR"},
+    {TokenType::COLON, "COLON"},
 
     // One or two character tokens
     {TokenType::BANG, "BANG"},
@@ -29,6 +30,11 @@ std::map<TokenType, std::string> enumToStr = {
     {TokenType::IDENTIFIER, "IDENTIFIER"},
     {TokenType::STRING, "STRING"},
     {TokenType::NUMBER, "NUMBER"},
+
+    // Data Types
+    {TokenType::Int, "Int"},
+    {TokenType::Bool, "Bool"},
+    {TokenType::Str, "Str"},
 
     // Keywords
     {TokenType::AND, "AND"},
@@ -58,7 +64,10 @@ std::map<std::string, TokenType> keywords = {
     {"or", TokenType::OR},         {"print", TokenType::PRINT},
     {"return", TokenType::RETURN}, {"super", TokenType::SUPER},
     {"this", TokenType::THIS},     {"true", TokenType::TRUE},
-    {"var", TokenType::VAR},       {"while", TokenType::WHILE}};
+    {"var", TokenType::VAR},       {"while", TokenType::WHILE},
+    {"Int", TokenType::Int},       {"Bool", TokenType::Bool},
+    {"Str", TokenType::Str},
+};
 
 Token::Token(TokenType type, std::string lexeme, std::string literal, int line,
              int column)
