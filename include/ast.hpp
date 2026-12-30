@@ -24,131 +24,195 @@ enum class BinaryOperator {
 enum class UnaryOperator { BANG, MINUS };
 enum class DataType { Int, Str, Bool };
 
-inline void printSpaces(int depth) {
-  for (int i = 0; i < depth; i++) {
-    std::cout << " ";
-  }
-}
+class ASTNode;
+class ProgramAST;
 
-class Statement {
+class Identifier;
+class NumericLiteral;
+class StringLiteral;
+class BooleanLiteral;
+class NilLiteral;
+class BinaryExpr;
+class UnaryExpr;
+class PrintStmt;
+class AssignStmt;
+
+class ASTVisitor {
+public:
+  virtual ~ASTVisitor() = default;
+  virtual void visit(ProgramAST &node) = 0;
+  virtual void visit(Identifier &node) = 0;
+  virtual void visit(NumericLiteral &node) = 0;
+  virtual void visit(StringLiteral &node) = 0;
+  virtual void visit(BooleanLiteral &node) = 0;
+  virtual void visit(NilLiteral &node) = 0;
+  virtual void visit(BinaryExpr &node) = 0;
+  virtual void visit(UnaryExpr &node) = 0;
+  virtual void visit(PrintStmt &node) = 0;
+  virtual void visit(AssignStmt &node) = 0;
+};
+
+class ASTNode {
 public:
   Token token;
-  explicit Statement(Token t) : token(std::move(t)) {}
-  virtual ~Statement() = default;
-  virtual void print(int depth = 0) const = 0;
+  explicit ASTNode(Token t) : token(std::move(t)) {}
+  virtual ~ASTNode() = default;
+  virtual void accept(ASTVisitor &visitor) = 0;
 };
 
-class Expression : public Statement {
+class Statement : public ASTNode {
 public:
-  explicit Expression(Token t) : Statement(std::move(t)) {}
-  ~Expression() override = default;
+  using ASTNode::ASTNode;
 };
 
-class NumericLiteral : public Expression {
-private:
+class Expression : public ASTNode {
+public:
+  using ASTNode::ASTNode;
+};
+
+template <class Derived, class Base> class Visitable : public Base {
+public:
+  using Base::Base;
+  void accept(ASTVisitor &visitor) override {
+    visitor.visit(static_cast<Derived &>(*this));
+  }
+};
+
+class ProgramAST : public Visitable<ProgramAST, ASTNode> {
+public:
+  using Visitable::Visitable;
+  std::vector<std::unique_ptr<Statement>> statements;
+
+  void addStatement(std::unique_ptr<Statement> stmt) {
+    if (stmt)
+      statements.push_back(std::move(stmt));
+  }
+};
+
+class NumericLiteral : public Visitable<NumericLiteral, Expression> {
+public:
   float value;
-
-public:
-  NumericLiteral(Token t, float val) : Expression(std::move(t)), value(val) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "Number(" << this->value << ")\n";
-  }
+  NumericLiteral(Token t, float val) : Visitable(std::move(t)), value(val) {}
 };
 
-class StringLiteral : public Expression {
-private:
-  std::string value;
-
+class StringLiteral : public Visitable<StringLiteral, Expression> {
 public:
+  std::string value;
   StringLiteral(Token t, std::string val)
-      : Expression(std::move(t)), value(std::move(val)) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "String(" << this->value << ")\n";
-  }
+      : Visitable(std::move(t)), value(val) {}
 };
 
-class BooleanLiteral : public Expression {
-private:
+class BooleanLiteral : public Visitable<BooleanLiteral, Expression> {
+public:
   bool value;
-
-public:
-  BooleanLiteral(Token t, bool val)
-      : Expression(std::move(t)), value(std::move(val)) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "Boolean(";
-    std::cout << (this->value ? "true" : "false");
-    std::cout << ")\n";
-  }
+  BooleanLiteral(Token t, bool val) : Visitable(std::move(t)), value(val) {}
 };
 
-class NilLiteral : public Expression {
+class NilLiteral : public Visitable<NilLiteral, Expression> {
 public:
-  NilLiteral(Token t) : Expression(std::move(t)) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "Nil\n";
-  }
+  NilLiteral(Token t) : Visitable(std::move(t)) {}
 };
 
-class Identifier : public Expression {
-private:
+class Identifier : public Visitable<Identifier, Expression> {
+public:
   std::string value;
-  DataType dtype;
-
-public:
-  Identifier(Token t, std::string val, DataType datatype)
-      : Expression(std::move(t)), value(std::move(val)), dtype(datatype) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "identifier(" << this->value << ")\n";
-  }
+  DataType type;
+  Identifier(Token t, std::string lexeme, DataType type)
+      : Visitable(std::move(t)), value(lexeme), type(type) {}
 };
 
-class UnaryExpr : public Expression {
-private:
+class UnaryExpr : public Visitable<UnaryExpr, Expression> {
+public:
   std::unique_ptr<Expression> operand;
   UnaryOperator optype;
 
-public:
   UnaryExpr(Token t, std::unique_ptr<Expression> expr, UnaryOperator op)
-      : Expression(std::move(t)), operand(std::move(expr)), optype(op) {}
-
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "Unary(";
-    switch (optype) {
-    case UnaryOperator::BANG:
-      std::cout << "!";
-      break;
-    case UnaryOperator::MINUS:
-      std::cout << "-";
-      break;
-    }
-    std::cout << ")\n";
-
-    operand->print(depth + 1);
-  }
+      : Visitable(std::move(t)), operand(std::move(expr)), optype(op) {}
 };
 
-class BinaryExpr : public Expression {
-private:
-  std::unique_ptr<Expression> left;
-  std::unique_ptr<Expression> right;
+class BinaryExpr : public Visitable<BinaryExpr, Expression> {
+public:
+  std::unique_ptr<Expression> left, right;
   BinaryOperator optype;
 
-public:
   BinaryExpr(Token t, std::unique_ptr<Expression> exprl,
              std::unique_ptr<Expression> exprr, BinaryOperator op)
-      : Expression(std::move(t)), left(std::move(exprl)),
+      : Visitable(std::move(t)), left(std::move(exprl)),
         right(std::move(exprr)), optype(op) {}
+};
 
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "Binary(";
-    switch (optype) {
+class PrintStmt : public Visitable<PrintStmt, Statement> {
+public:
+  std::unique_ptr<Expression> expr;
+
+  PrintStmt(Token t, std::unique_ptr<Expression> expr)
+      : Visitable(std::move(t)), expr(std::move(expr)) {}
+};
+
+class AssignStmt : public Visitable<AssignStmt, Statement> {
+public:
+  std::unique_ptr<Identifier> identifier;
+  std::unique_ptr<Expression> value;
+
+  AssignStmt(Token t, std::unique_ptr<Identifier> id,
+             std::unique_ptr<Expression> val)
+      : Visitable(std::move(t)), identifier(std::move(id)),
+        value(std::move(val)) {}
+};
+
+class ASTPrinter : public ASTVisitor {
+private:
+  int depth = 0;
+
+  void line() { std::cout << std::string(depth * 2, ' '); }
+
+  void child(ASTNode &node) {
+    this->depth++;
+    node.accept(*this);
+    this->depth--;
+  }
+
+public:
+  void visit(ProgramAST &node) override {
+    line();
+    std::cout << "ProgramAST\n";
+    for (auto &s : node.statements)
+      child(*s);
+  }
+
+  void visit(Identifier &node) override {
+    line();
+    std::cout << "Identifier(" + node.value + ")";
+    std::cout << "\n";
+  }
+
+  void visit(NumericLiteral &node) override {
+    line();
+    std::cout << "NumericLiteral(" + std::to_string(node.value) + ")";
+    std::cout << "\n";
+  }
+
+  void visit(StringLiteral &node) override {
+    line();
+    std::cout << "StringLiteral(" + node.value + ")";
+    std::cout << "\n";
+  }
+
+  void visit(BooleanLiteral &node) override {
+    line();
+    std::cout << "BooleanLiteral(" + std::to_string(node.value) + ")";
+    std::cout << "\n";
+  }
+
+  void visit(NilLiteral &node) override {
+    line();
+    std::cout << "NilLiteral(Nil)\n";
+  }
+
+  void visit(BinaryExpr &node) override {
+    line();
+    std::cout << "BinaryExpr(";
+    switch (node.optype) {
     case BinaryOperator::PLUS:
       std::cout << "+";
       break;
@@ -179,66 +243,42 @@ public:
     case BinaryOperator::BANG_EQUAL:
       std::cout << "!=";
       break;
+    };
+    // line(")");
+    std::cout << ")\n";
+    child(static_cast<ASTNode &>(*node.left));
+    child(static_cast<ASTNode &>(*node.right));
+  }
+
+  void visit(UnaryExpr &node) override {
+    line();
+    std::cout << "UnaryExpr(";
+    switch (node.optype) {
+    case UnaryOperator::BANG:
+      std::cout << "!";
+      break;
+    case UnaryOperator::MINUS:
+      std::cout << "-";
+      break;
     }
     std::cout << ")\n";
-
-    left->print(depth + 1);
-    right->print(depth + 1);
-  }
-};
-
-class PrintStmt : public Statement {
-private:
-  std::unique_ptr<Expression> expr;
-
-public:
-  PrintStmt(Token t, std::unique_ptr<Expression> expr)
-      : Statement(t), expr(std::move(expr)) {}
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "PrintStmt\n";
-    expr->print(depth + 1);
-  }
-};
-
-class AssignStmt : public Statement {
-private:
-  std::unique_ptr<Identifier> identifier;
-  std::unique_ptr<Expression> value; // may be null for uninitialized `var x;`
-
-public:
-  AssignStmt(Token t, std::unique_ptr<Identifier> id,
-             std::unique_ptr<Expression> val)
-      : Statement(std::move(t)), identifier(std::move(id)),
-        value(std::move(val)) {}
-
-  void print(int depth = 0) const override {
-    printSpaces(depth);
-    std::cout << "AssignStmt\n";
-
-    identifier->print(depth + 1);
-    if (value) {
-      value->print(depth + 1);
-    }
-  }
-};
-
-class ProgramAst {
-private:
-  std::vector<std::unique_ptr<Statement>> statements;
-
-public:
-  void addStatement(std::unique_ptr<Statement> stmt) {
-    this->statements.push_back(std::move(stmt));
+    child(static_cast<ASTNode &>(*node.operand));
   }
 
-  void print() const {
-    printSpaces(0);
-    std::cout << "ProgramAst\n";
+  void visit(PrintStmt &node) override {
+    line();
+    std::cout << "PrintStmt(";
+    child(static_cast<ASTNode &>(*node.expr));
+    std::cout << ")";
+  }
 
-    for (const auto &stmt : statements) {
-      stmt->print(1);
-    }
+  void visit(AssignStmt &node) override {
+    line();
+    std::cout << "AssignStmt(\n";
+    child(static_cast<ASTNode &>(*node.identifier));
+    child(static_cast<ASTNode &>(*node.value));
+    line();
+    std::cout << ")\n";
   }
 };
 

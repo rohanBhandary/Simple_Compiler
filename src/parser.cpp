@@ -329,16 +329,16 @@ void Parser::synchronize() {
   }
 }
 
-std::unique_ptr<ProgramAst> Parser::parse() {
-  auto program = std::make_unique<ProgramAst>();
+std::unique_ptr<ProgramAST> Parser::parse() {
+  auto program = std::make_unique<ProgramAST>(current());
 
   while (!isEOF()) {
     try {
       program->addStatement(parseStmt());
-    } catch (const std::runtime_error &) {
+    } catch (const std::runtime_error &e) {
+      std::cerr << "Parse error: " << e.what() << "\n";
       synchronize();
     }
   }
-
   return program;
 }

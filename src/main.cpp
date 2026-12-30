@@ -16,14 +16,16 @@ bool run(const std::string &sourceCode) {
   std::vector<Token> tokens = scanner.generateTokens();
   Parser parser{std::move(tokens), *engine};
 
-  std::unique_ptr<ProgramAst> program = parser.parse();
+  auto program = parser.parse();
+
+  ASTPrinter printer;
+  program->accept(printer);
 
   if (engine->hasErrors()) {
     engine->printError();
     return false;
   }
 
-  program->print();
   return true;
 }
 
