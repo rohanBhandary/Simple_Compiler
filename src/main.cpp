@@ -1,7 +1,8 @@
 #include "DiagnosticEngine.hpp"
-#include "parser.hpp"
-#include "scanner.hpp"
-#include "token.hpp"
+#include "lexer/scanner.hpp"
+#include "lexer/token.hpp"
+#include "parser/parser.hpp"
+#include "tools/ASTPrinter.hpp"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>

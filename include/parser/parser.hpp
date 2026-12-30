@@ -2,11 +2,11 @@
 #define PARSER_HPP
 
 #include "DiagnosticEngine.hpp"
-#include "ast.hpp"
-#include "token.hpp"
+#include "ast/ASTNode.hpp"
+#include "ast/Program.hpp"
+#include "lexer/token.hpp"
 #include <cstddef>
 #include <utility>
-#include <vector>
 
 class Parser {
 private:
