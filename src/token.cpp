@@ -1,4 +1,4 @@
-#include "token.hpp"
+#include "lexer/token.hpp"
 #include <utility>
 
 std::map<TokenType, std::string> enumToStr = {

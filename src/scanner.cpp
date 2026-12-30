@@ -1,4 +1,4 @@
-#include "scanner.hpp"
+#include "lexer/scanner.hpp"
 #include <cctype>
 #include <utility>
 
