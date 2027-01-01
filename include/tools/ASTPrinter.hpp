@@ -121,6 +121,12 @@ public:
     std::cout << ")";
   }
 
+  void visit(VarStmt &node) override {
+    line();
+    std::cout << "VarStmt(" + node.name + ")\n";
+    child(*node.value);
+  }
+
   void visit(AssignStmt &node) override {
     line();
     std::cout << "AssignStmt(\n";

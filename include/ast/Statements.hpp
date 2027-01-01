@@ -12,6 +12,18 @@ public:
       : Visitable(std::move(t)), expr(std::move(expr)) {}
 };
 
+class VarStmt : public Visitable<VarStmt, Statement> {
+public:
+  std::string name;
+  DataType declaredType;
+  std::unique_ptr<Expression> value;
+
+  VarStmt(Token t, std::string n, DataType type, std::unique_ptr<Expression> v)
+      : Visitable(std::move(t)), name(std::move(n)), declaredType(type),
+        value(std::move(v)) {}
+};
+
+// TODO: Needs to change the AssignStmt
 class AssignStmt : public Visitable<AssignStmt, Statement> {
 public:
   std::unique_ptr<Identifier> identifier;

@@ -22,6 +22,7 @@ public:
   std::unique_ptr<Expression> parsePrimary();
   std::unique_ptr<Expression> parseExpr(int min_bp);
   std::unique_ptr<Statement> parseAssignStmt();
+  std::unique_ptr<Statement> parseVarStmt();
 
   int prefix_binding_power(TokenType type) const;
   std::pair<int, int> infix_binding_power(TokenType type) const;
@@ -31,6 +32,7 @@ public:
   Token expect(TokenType type, const std::string &msg);
   Token consume();
   Token peekNext() const;
+  DataType parseType();
   bool isUnaryOperator(TokenType type) const;
   bool isDataType(TokenType type) const;
   bool isBinaryOperator(TokenType type) const;

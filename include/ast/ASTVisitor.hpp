@@ -15,6 +15,7 @@ public:
   virtual void visit(BinaryExpr &node) = 0;
   virtual void visit(UnaryExpr &node) = 0;
   virtual void visit(PrintStmt &node) = 0;
+  virtual void visit(VarStmt &node) = 0;
   virtual void visit(AssignStmt &node) = 0;
 };
 

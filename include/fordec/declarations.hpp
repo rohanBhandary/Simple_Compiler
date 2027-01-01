@@ -10,3 +10,4 @@ class ProgramAST;
 
 class AssignStmt;
 class PrintStmt;
+class VarStmt;

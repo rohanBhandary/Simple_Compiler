@@ -2,6 +2,7 @@
 #include "lexer/scanner.hpp"
 #include "lexer/token.hpp"
 #include "parser/parser.hpp"
+#include "sema/TypeChecker.hpp"
 #include "tools/ASTPrinter.hpp"
 #include <cstdlib>
 #include <fstream>
@@ -20,12 +21,18 @@ bool run(const std::string &sourceCode) {
   auto program = parser.parse();
 
   ASTPrinter printer;
+  TypeChecker checker;
   program->accept(printer);
+  program->accept(checker);
 
-  if (engine->hasErrors()) {
-    engine->printError();
-    return false;
+  for (const auto &e : checker.errors) {
+    std::cerr << e << "\n";
   }
+
+  // if (engine->hasErrors()) {
+  //   engine->printError();
+  //   return false;
+  // }
 
   return true;
 }

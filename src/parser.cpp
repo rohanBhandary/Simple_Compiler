@@ -1,5 +1,6 @@
 #include "parser/parser.hpp"
 #include "DiagnosticEngine.hpp"
+#include "ast.hpp"
 #include "ast/Expressions.hpp"
 #include "ast/Statements.hpp"
 #include <iostream>
@@ -205,6 +206,35 @@ std::unique_ptr<Expression> Parser::parseExpr(int min_bp) {
   return left;
 }
 
+DataType Parser::parseType() {
+  if (current().lexeme == "Int") {
+    advance();
+    return DataType::Int;
+  }
+  if (current().lexeme == "Bool") {
+    advance();
+    return DataType::Bool;
+  }
+  if (current().lexeme == "Str") {
+    advance();
+    return DataType::Str;
+  }
+  throw std::runtime_error("Unknown Data Type");
+}
+
+std::unique_ptr<Statement> Parser::parseVarStmt() {
+  Token keyword = consume();
+  Token name = expect(TokenType::IDENTIFIER, "Expected Identifier");
+  expect(TokenType::SEMICOLON, "Expected ':' after variable name");
+  DataType type = parseType();
+  expect(TokenType::EQUAL, "Expected '=' after Datatype");
+  auto value = parseExpr(0);
+  expect(TokenType::SEMICOLON, "Expected ';' after value");
+
+  return std::make_unique<VarStmt>(keyword, name.lexeme, type,
+                                   std::move(value));
+}
+
 std::unique_ptr<Statement> Parser::parseAssignStmt() {
   Token startToken = consume(); // consume 'var'
   Token nameToken = expect(TokenType::IDENTIFIER, "Expected an identifier");
@@ -239,7 +269,7 @@ std::unique_ptr<Statement> Parser::parseStmt() {
   Token curr = current();
 
   if (curr.type == TokenType::VAR) {
-    return parseAssignStmt();
+    return parseVarStmt();
   } else if (curr.type == TokenType::PRINT) {
     return parsePrintStmt();
   }
