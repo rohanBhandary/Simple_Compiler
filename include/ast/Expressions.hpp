@@ -32,9 +32,9 @@ public:
 class Identifier : public Visitable<Identifier, Expression> {
 public:
   std::string value;
-  DataType type;
-  Identifier(Token t, std::string lexeme, DataType type)
-      : Visitable(std::move(t)), value(lexeme), type(type) {}
+  // DataType type;
+  Identifier(Token t, std::string lexeme)
+      : Visitable(std::move(t)), value(lexeme) {}
 };
 
 class UnaryExpr : public Visitable<UnaryExpr, Expression> {

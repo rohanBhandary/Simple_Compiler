@@ -22,6 +22,7 @@ public:
   std::unique_ptr<Expression> parsePrimary();
   std::unique_ptr<Expression> parseExpr(int min_bp);
   std::unique_ptr<Statement> parseAssignStmt();
+  std::unique_ptr<Statement> parseShortHandNot();
   std::unique_ptr<Statement> parseVarStmt();
 
   int prefix_binding_power(TokenType type) const;

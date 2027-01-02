@@ -9,8 +9,6 @@
 #include "ast/Program.hpp"
 #include "ast/Statements.hpp"
 
-#include <iostream>
-
 class TypeChecker : public ASTVisitor {
   SymbolTable symbols;
 
@@ -40,7 +38,12 @@ public:
   }
 
   void visit(VarStmt &node) override {
-    DataType value_type = check(*node.value);
+    DataType value_type;
+    if (!node.value) {
+      value_type = DataType::Unknown;
+    } else {
+      value_type = check(*node.value);
+    }
 
     if (value_type != DataType::Unknown && value_type != node.declaredType) {
       error(node, "Value does not match the declaredType");
@@ -51,7 +54,16 @@ public:
     }
   }
 
-  void visit(AssignStmt &node) override {}
+  void visit(AssignStmt &node) override {
+    const DataType *id_type = symbols.lookup(node.identifier->value);
+    if (!id_type) {
+      error(node, "Undeclared Variable");
+    }
+
+    if (*id_type != node.value->type) {
+      error(node, "DataType do not match");
+    }
+  }
   void visit(PrintStmt &node) override {}
   void visit(NumericLiteral &node) override { node.type = DataType::Int; }
   void visit(StringLiteral &node) override { node.type = DataType::Str; }

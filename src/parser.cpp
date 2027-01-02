@@ -225,8 +225,12 @@ DataType Parser::parseType() {
 std::unique_ptr<Statement> Parser::parseVarStmt() {
   Token keyword = consume();
   Token name = expect(TokenType::IDENTIFIER, "Expected Identifier");
-  expect(TokenType::SEMICOLON, "Expected ':' after variable name");
+  expect(TokenType::COLON, "Expected ':' after variable name");
   DataType type = parseType();
+  if (current().type == TokenType::SEMICOLON) {
+    advance();
+    return std::make_unique<VarStmt>(keyword, name.lexeme, type, nullptr);
+  }
   expect(TokenType::EQUAL, "Expected '=' after Datatype");
   auto value = parseExpr(0);
   expect(TokenType::SEMICOLON, "Expected ';' after value");
@@ -235,33 +239,24 @@ std::unique_ptr<Statement> Parser::parseVarStmt() {
                                    std::move(value));
 }
 
-std::unique_ptr<Statement> Parser::parseAssignStmt() {
-  Token startToken = consume(); // consume 'var'
-  Token nameToken = expect(TokenType::IDENTIFIER, "Expected an identifier");
-  expect(TokenType::COLON, "Expected a colon");
-  if (!isDataType(current().type)) {
-    auto err = std::make_unique<Error>("DataType declaration is incorrect",
-                                       DiagnosticLvl::ERROR, Stages::PARSER,
-                                       startToken.line, startToken.column);
-    engine.report(std::move(err));
-    // exit(1);
-  }
+// TODO: Implement this
+std::unique_ptr<Statement> Parser::parseShortHandNot() { return nullptr; }
 
-  auto varName = std::make_unique<Identifier>(nameToken, nameToken.lexeme,
-                                              tokenToDataType(current().type));
+std::unique_ptr<Statement> Parser::parseAssignStmt() {
+  Token curr = current();
+  auto identifier = std::make_unique<Identifier>(std::move(curr), curr.lexeme);
   advance();
 
-  if (current().type == TokenType::SEMICOLON) {
-    advance(); // consume ';'
-    return std::make_unique<AssignStmt>(startToken, std::move(varName),
-                                        nullptr);
+  if (current().type == TokenType::PLUS_PLUS ||
+      current().type == TokenType::MINUS_MINUS) {
+    return parseShortHandNot();
   }
 
-  expect(TokenType::EQUAL, "Expected '=' after variable name");
-  std::unique_ptr<Expression> expr = parseExpr(0);
-  expect(TokenType::SEMICOLON, "Expected ';'");
+  expect(TokenType::EQUAL, "Expected Assignment Operator");
+  auto expr = parseExpr(0);
+  expect(TokenType::SEMICOLON, "Expected ';' after the statement");
 
-  return std::make_unique<AssignStmt>(startToken, std::move(varName),
+  return std::make_unique<AssignStmt>(std::move(curr), std::move(identifier),
                                       std::move(expr));
 }
 
@@ -272,6 +267,8 @@ std::unique_ptr<Statement> Parser::parseStmt() {
     return parseVarStmt();
   } else if (curr.type == TokenType::PRINT) {
     return parsePrintStmt();
+  } else if (curr.type == TokenType::IDENTIFIER) {
+    return parseAssignStmt();
   }
 
   std::string msg = "Unexpected token '" + curr.lexeme + "' at statement start";
@@ -317,8 +314,7 @@ std::unique_ptr<Expression> Parser::parsePrimary() {
   if (currToken.type == TokenType::IDENTIFIER) {
     advance();
     // TODO: MUST LOOK AT THE LOOKUP TABLE FOR DATATYPE
-    return std::make_unique<Identifier>(currToken, currToken.lexeme,
-                                        DataType::Int);
+    return std::make_unique<Identifier>(currToken, currToken.lexeme);
   }
   if (currToken.type == TokenType::LEFT_PAREN) {
     advance(); // consume '('

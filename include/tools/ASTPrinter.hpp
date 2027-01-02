@@ -116,15 +116,23 @@ public:
 
   void visit(PrintStmt &node) override {
     line();
-    std::cout << "PrintStmt(";
+    std::cout << "PrintStmt(\n";
     child(static_cast<ASTNode &>(*node.expr));
-    std::cout << ")";
+    line();
+    std::cout << ")\n";
   }
 
   void visit(VarStmt &node) override {
     line();
     std::cout << "VarStmt(" + node.name + ")\n";
-    child(*node.value);
+    if (node.value != nullptr) {
+      child(*node.value);
+    } else {
+      this->depth++;
+      line();
+      std::cout << "(Undefined)\n";
+      this->depth--;
+    }
   }
 
   void visit(AssignStmt &node) override {
